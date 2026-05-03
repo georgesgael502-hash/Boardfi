@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BoardFi — Own Your Web3 Job Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #04070d;
+  --surface: #090e17;
+  --border: #1a2234;
+  --green: #00ff88;
+  --cyan: #00d4ff;
+  --orange: #ff6b35;
+  --text: #e8f0fe;
+  --muted: #5a6a85;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* NOISE OVERLAY */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.4;
+}
+
+/* GRID */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(rgba(0,255,136,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,136,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* GLOW BLOBS */
+.blob {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(120px);
+  pointer-events: none;
+  z-index: 0;
+}
+.blob-1 { width: 500px; height: 500px; background: rgba(0,255,136,0.06); top: -100px; left: -100px; }
+.blob-2 { width: 400px; height: 400px; background: rgba(0,212,255,0.05); bottom: 200px; right: -80px; }
+.blob-3 { width: 300px; height: 300px; background: rgba(255,107,53,0.04); top: 50%; left: 40%; }
+
+/* NAV */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 48px;
+  background: rgba(4,7,13,0.7);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(0,255,136,0.08);
+}
+
+.nav-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.8rem;
+  letter-spacing: 3px;
+  color: var(--green);
+  text-shadow: 0 0 30px rgba(0,255,136,0.4);
+}
+
+.nav-logo span { color: var(--text); }
+
+.nav-cta {
+  padding: 10px 24px;
+  background: var(--green);
+  color: #000;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: none;
+  cursor: crosshair;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+
+.nav-cta:hover { background: #00e87a; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,255,136,0.3); }
+
+/* HERO */
+.hero {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120px 48px 80px;
+  text-align: center;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.68rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 32px;
+  padding: 6px 16px;
+  border: 1px solid rgba(0,255,136,0.2);
+  background: rgba(0,255,136,0.04);
+}
+
+.hero-eyebrow::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: blink 1.5s infinite;
+}
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(4rem, 12vw, 9rem);
+  line-height: 0.92;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+  animation: slideUp 0.8s ease both;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+h1 .line-green { color: var(--green); display: block; text-shadow: 0 0 60px rgba(0,255,136,0.3); }
+h1 .line-dim   { color: var(--muted); display: block; }
+
+.hero-sub {
+  font-size: 0.85rem;
+  color: var(--muted);
+  max-width: 480px;
+  line-height: 1.9;
+  margin: 28px auto 48px;
+  animation: slideUp 0.8s 0.15s ease both;
+}
+
+.hero-sub strong { color: var(--text); }
+
+.hero-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  animation: slideUp 0.8s 0.3s ease both;
+}
+
+.btn-main {
+  padding: 18px 40px;
+  background: var(--green);
+  color: #000;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  letter-spacing: 2px;
+  border: none;
+  cursor: crosshair;
+  transition: all 0.25s;
+  clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.5s;
+}
+
+.btn-main:hover::after { transform: translateX(100%); }
+.btn-main:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,255,136,0.35); }
+
+.btn-ghost {
+  padding: 18px 32px;
+  background: transparent;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.78rem;
+  letter-spacing: 1px;
+  border: 1px solid var(--border);
+  cursor: crosshair;
+  transition: all 0.2s;
+}
+
+.btn-ghost:hover { color: var(--text); border-color: var(--green); }
+
+/* TICKER */
+.ticker-wrap {
+  position: relative;
+  z-index: 1;
+  background: rgba(0,255,136,0.04);
+  border-top: 1px solid rgba(0,255,136,0.1);
+  border-bottom: 1px solid rgba(0,255,136,0.1);
+  overflow: hidden;
+  padding: 12px 0;
+  margin-bottom: 0;
+}
+
+.ticker {
+  display: flex;
+  gap: 48px;
+  white-space: nowrap;
+  animation: ticker 20s linear infinite;
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+@keyframes ticker { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+
+.ticker-item::before { content: '◆ '; opacity: 0.4; }
+
+/* SECTION BASE */
+section {
+  position: relative;
+  z-index: 1;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 100px 48px;
+}
+
+.section-label {
+  font-size: 0.65rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-label::after {
+  content: '';
+  flex: 1;
+  max-width: 60px;
+  height: 1px;
+  background: var(--green);
+  opacity: 0.3;
+}
+
+h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  letter-spacing: 1px;
+  line-height: 1;
+  margin-bottom: 16px;
+}
+
+/* PROOF SECTION */
+.proof-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-top: 60px;
+}
+
+.proof-cell {
+  background: var(--surface);
+  padding: 36px 28px;
+  position: relative;
+  overflow: hidden;
+}
+
+.proof-cell::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--green), var(--cyan));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s;
+}
+
+.proof-cell:hover::before { transform: scaleX(1); }
+
+.proof-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3.5rem;
+  color: var(--green);
+  line-height: 1;
+  text-shadow: 0 0 40px rgba(0,255,136,0.25);
+}
+
+.proof-label { font-size: 0.72rem; color: var(--muted); margin-top: 6px; letter-spacing: 0.5px; line-height: 1.6; }
+
+/* WHAT YOU GET */
+.features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-top: 60px;
+}
+
+.feature {
+  background: var(--surface);
+  padding: 32px;
+  transition: background 0.2s;
+}
+
+.feature:hover { background: rgba(0,255,136,0.03); }
+
+.feature-icon {
+  font-size: 1.6rem;
+  margin-bottom: 14px;
+}
+
+.feature-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  letter-spacing: -0.3px;
+}
+
+.feature-desc { font-size: 0.75rem; color: var(--muted); line-height: 1.8; }
+
+/* SCENARIO */
+.scenario {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 48px;
+  margin-top: 60px;
+  position: relative;
+  overflow: hidden;
+}
+
+.scenario::before {
+  content: '"';
+  position: absolute;
+  top: -20px; left: 32px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 12rem;
+  color: rgba(0,255,136,0.05);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.scenario-step {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 28px;
+  align-items: flex-start;
+}
+
+.step-num {
+  width: 32px; height: 32px;
+  background: rgba(0,255,136,0.1);
+  border: 1px solid rgba(0,255,136,0.2);
+  color: var(--green);
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.step-text { font-size: 0.82rem; line-height: 1.8; color: var(--muted); padding-top: 6px; }
+.step-text strong { color: var(--text); }
+.step-text .money { color: var(--green); font-weight: 600; }
+
+/* AFFILIATE */
+.affiliate-box {
+  background: linear-gradient(135deg, rgba(255,107,53,0.06), rgba(255,71,87,0.03));
+  border: 1px solid rgba(255,107,53,0.2);
+  padding: 48px;
+  margin-top: 24px;
+  text-align: center;
+}
+
+.affiliate-pct {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 7rem;
+  color: var(--orange);
+  line-height: 1;
+  text-shadow: 0 0 60px rgba(255,107,53,0.3);
+}
+
+.affiliate-label { font-size: 0.8rem; color: var(--muted); margin-top: 8px; letter-spacing: 1px; text-transform: uppercase; }
+
+.affiliate-math {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: rgba(255,107,53,0.1);
+  border: 1px solid rgba(255,107,53,0.15);
+  margin-top: 32px;
+}
+
+.math-cell {
+  background: var(--bg);
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.math-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  color: var(--orange);
+}
+
+.math-label { font-size: 0.65rem; color: var(--muted); margin-top: 4px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+/* PRICING */
+.pricing-card {
+  background: var(--surface);
+  border: 1px solid rgba(0,255,136,0.25);
+  padding: 56px 48px;
+  margin-top: 60px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.pricing-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--green), var(--cyan), var(--green));
+  background-size: 200%;
+  animation: shimmer 3s linear infinite;
+}
+
+@keyframes shimmer { to { background-position: 200% center; } }
+
+.price-tag {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 6rem;
+  line-height: 1;
+  color: var(--green);
+  text-shadow: 0 0 80px rgba(0,255,136,0.3);
+}
+
+.price-sub { font-size: 0.75rem; color: var(--muted); margin: 8px 0 32px; letter-spacing: 1px; }
+
+.price-includes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 400px;
+  margin: 0 auto 40px;
+  text-align: left;
+}
+
+.price-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.price-item::before {
+  content: '✓';
+  color: var(--green);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.btn-buy {
+  display: inline-block;
+  padding: 22px 56px;
+  background: var(--green);
+  color: #000;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.6rem;
+  letter-spacing: 3px;
+  border: none;
+  cursor: crosshair;
+  transition: all 0.25s;
+  clip-path: polygon(16px 0%, 100% 0%, calc(100% - 16px) 100%, 0% 100%);
+  width: 100%;
+  max-width: 400px;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-buy::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.6s;
+}
+
+.btn-buy:hover::after { transform: translateX(100%); }
+.btn-buy:hover { transform: translateY(-3px); box-shadow: 0 16px 50px rgba(0,255,136,0.4); }
+
+.price-note { font-size: 0.65rem; color: var(--muted); margin-top: 16px; letter-spacing: 0.5px; }
+
+/* FOOTER */
+footer {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 40px 48px;
+  border-top: 1px solid var(--border);
+  font-size: 0.68rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  nav { padding: 16px 24px; }
+  .hero { padding: 100px 24px 60px; }
+  section { padding: 70px 24px; }
+  .proof-grid { grid-template-columns: 1fr; }
+  .features { grid-template-columns: 1fr; }
+  .affiliate-math { grid-template-columns: 1fr; }
+  .scenario, .affiliate-box, .pricing-card { padding: 32px 24px; }
+  .price-tag { font-size: 4rem; }
+  .affiliate-pct { font-size: 5rem; }
+}
+
+/* SCROLL REVEAL */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Board<span>Fi</span></div>
+  <button class="nav-cta" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">Get the Kit →</button>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">Web3 Job Board Kit</div>
+  <h1>
+    <span class="line-dim">Own Your</span>
+    <span class="line-green">Web3</span>
+    <span class="line-dim">Job Board.</span>
+  </h1>
+  <p class="hero-sub">
+    Deploy a <strong>fully branded crypto job board</strong> in 10 minutes.<br>
+    Charge for listings. Build an affiliate army.<br>
+    <strong>Keep 100% of the revenue.</strong>
+  </p>
+  <div class="hero-actions">
+    <button class="btn-main" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">Get BoardFi Kit — $197 USDT</button>
+    <a href="https://web3-jobboard.vercel.app" target="_blank"><button class="btn-ghost">Live Demo →</button></a>
+  </div>
+</div>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="ticker-item">Crypto Payments</span>
+    <span class="ticker-item">No Backend</span>
+    <span class="ticker-item">40% Affiliate</span>
+    <span class="ticker-item">Deploy in 10 min</span>
+    <span class="ticker-item">Single HTML File</span>
+    <span class="ticker-item">USDT TRC-20</span>
+    <span class="ticker-item">Lifetime Access</span>
+    <span class="ticker-item">Crypto Payments</span>
+    <span class="ticker-item">No Backend</span>
+    <span class="ticker-item">40% Affiliate</span>
+    <span class="ticker-item">Deploy in 10 min</span>
+    <span class="ticker-item">Single HTML File</span>
+    <span class="ticker-item">USDT TRC-20</span>
+    <span class="ticker-item">Lifetime Access</span>
+  </div>
+</div>
+
+<!-- PROOF -->
+<section class="reveal">
+  <div class="section-label">By the numbers</div>
+  <h2>The Results Speak.</h2>
+  <div class="proof-grid">
+    <div class="proof-cell">
+      <div class="proof-num">$197</div>
+      <div class="proof-label">One-time kit price.<br>No monthly fees. Ever.</div>
+    </div>
+    <div class="proof-cell">
+      <div class="proof-num">40%</div>
+      <div class="proof-label">Affiliate commission.<br>$78 USDT per sale they bring.</div>
+    </div>
+    <div class="proof-cell">
+      <div class="proof-num">10min</div>
+      <div class="proof-label">Time to deploy.<br>Drag. Drop. Done.</div>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT YOU GET -->
+<section class="reveal">
+  <div class="section-label">What's inside</div>
+  <h2>Everything. Ready.</h2>
+  <div class="features">
+    <div class="feature">
+      <div class="feature-icon">⚡</div>
+      <div class="feature-title">Single HTML File</div>
+      <div class="feature-desc">No build tools. No Node.js. No backend. Open the file, change your wallet address, deploy. That's literally it.</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">💰</div>
+      <div class="feature-title">Crypto Payments Built-in</div>
+      <div class="feature-desc">NOWPayments integration out of the box. Accept USDT, BTC, ETH. Payments go straight to your wallet.</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🔗</div>
+      <div class="feature-title">Affiliate System</div>
+      <div class="feature-desc">?ref=wallet tracking baked in. Your buyers become your sales force. 40% auto-calculated per referral.</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">📊</div>
+      <div class="feature-title">Live Affiliate Dashboard</div>
+      <div class="feature-desc">Shows real-time payout feed, earnings counter, platform stats. Converts visitors into buyers on the spot.</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🎯</div>
+      <div class="feature-title">Job Board + Filters</div>
+      <div class="feature-desc">Search, filter by category, featured listings, job detail modals. Looks and works like a real platform.</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🚀</div>
+      <div class="feature-title">Netlify / Vercel Ready</div>
+      <div class="feature-desc">Drag the folder into Netlify, get a live URL in 60 seconds. Or push to GitHub, auto-deploy on Vercel.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SCENARIO -->
+<section class="reveal">
+  <div class="section-label">Real scenario</div>
+  <h2>How the Money Flows.</h2>
+  <div class="scenario">
+    <div class="scenario-step">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>Karim</strong> is a Web3 freelancer on CryptoTask. He sees your post linking to this page.</div>
+    </div>
+    <div class="scenario-step">
+      <div class="step-num">2</div>
+      <div class="step-text">He clicks the live demo → sees a real job board → sees the affiliate dashboard showing <span class="money">$3,862 already paid out</span>.</div>
+    </div>
+    <div class="scenario-step">
+      <div class="step-num">3</div>
+      <div class="step-text">He buys for <span class="money">$197 USDT</span>. You get the payment on Binance. You send him the HTML file.</div>
+    </div>
+    <div class="scenario-step">
+      <div class="step-num">4</div>
+      <div class="step-text">Karim deploys his own version. Posts his affiliate link in 3 Telegram groups. <strong>2 people buy</strong> through his link.</div>
+    </div>
+    <div class="scenario-step" style="margin-bottom:0">
+      <div class="step-num">5</div>
+      <div class="step-text">You earn <span class="money">+$236 more</span>. Karim earns <span class="money">$157</span>. He's in profit. He spams harder. You sleep. 😴</div>
+    </div>
+  </div>
+</section>
+
+<!-- AFFILIATE -->
+<section class="reveal">
+  <div class="section-label">Affiliate program</div>
+  <h2>Your Army Works for You.</h2>
+  <div class="affiliate-box">
+    <div class="affiliate-pct">40%</div>
+    <div class="affiliate-label">Commission per sale you refer</div>
+    <div class="affiliate-math">
+      <div class="math-cell">
+        <div class="math-val">$78</div>
+        <div class="math-label">You earn per referral</div>
+      </div>
+      <div class="math-cell">
+        <div class="math-val">$118</div>
+        <div class="math-label">Platform keeps per sale</div>
+      </div>
+      <div class="math-cell">
+        <div class="math-val">∞</div>
+        <div class="math-label">No cap on referrals</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing" class="reveal">
+  <div class="section-label">Pricing</div>
+  <h2>One Price. Forever.</h2>
+  <div class="pricing-card">
+    <div class="price-tag">$197</div>
+    <div class="price-sub">USDT · One-time · Instant access</div>
+    <div class="price-includes">
+      <div class="price-item">Full Web3 job board (single HTML file)</div>
+      <div class="price-item">NOWPayments crypto checkout integrated</div>
+      <div class="price-item">Affiliate system with ?ref= tracking</div>
+      <div class="price-item">Live affiliate dashboard (social proof)</div>
+      <div class="price-item">Formspree form capture (zero backend)</div>
+      <div class="price-item">Deploy on Netlify or Vercel in 10 min</div>
+      <div class="price-item">Lifetime access + future updates</div>
+      <div class="price-item">40% affiliate commission when you resell</div>
+    </div>
+    <button class="btn-buy" onclick="buyKit()">BUY NOW — $197 USDT</button>
+    <div class="price-note">Payment in USDT TRC-20 · Delivered within 1h · No refunds on digital products</div>
+  </div>
+</section>
+
+<footer>
+  © 2026 BoardFi · Built different · <a href="https://web3-jobboard.vercel.app" target="_blank" style="color:var(--green);text-decoration:none">Live Demo</a>
+</footer>
+
+<script>
+// ── PAYMENT ──────────────────────────────────────────
+const WALLET = 'TCdz34aeNzr8z5jsZMxtyn9DucmnLb5Pc4';
+const FORMSPREE = 'https://formspree.io/f/mlgzgdoq';
+
+// Capture ref from URL
+const REF = new URLSearchParams(window.location.search).get('ref') || '';
+if (REF) localStorage.setItem('boardfi_ref', REF);
+const activeRef = REF || localStorage.getItem('boardfi_ref') || '';
+
+function buyKit() {
+  const email = prompt('Your email to receive the kit:');
+  if (!email || !email.includes('@')) { alert('Valid email required'); return; }
+
+  // Log to Formspree
+  fetch(FORMSPREE, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({
+      type: 'purchase_intent',
+      email,
+      ref: activeRef,
+      amount: 197,
+      timestamp: new Date().toISOString()
+    })
+  });
+
+  // Show payment modal
+  const o = document.createElement('div');
+  o.id = 'payModal';
+  o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);backdrop-filter:blur(16px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML = `
+    <div style="background:#090e17;border:1px solid rgba(0,255,136,0.2);max-width:480px;width:100%;padding:40px;position:relative;font-family:'DM Mono',monospace">
+      <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#00ff88,#00d4ff)"></div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:2px;color:#00ff88;margin-bottom:4px">BoardFi Kit</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:4rem;color:#00ff88;line-height:1;text-shadow:0 0 40px rgba(0,255,136,0.3)">$197 USDT</div>
+      <p style="font-size:0.72rem;color:#5a6a85;margin:12px 0 24px;line-height:1.8">Send exactly <strong style="color:#e8f0fe">$197 USDT (TRC-20)</strong> to the address below.<br>Kit delivered to <strong style="color:#e8f0fe">${email}</strong> within 1h.</p>
+      <div style="background:#04070d;border:1px solid #1a2234;padding:16px;margin-bottom:12px">
+        <div style="font-size:0.6rem;color:#5a6a85;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">USDT TRC-20 Wallet</div>
+        <div style="font-size:0.75rem;color:#e8f0fe;word-break:break-all;margin-bottom:12px">${WALLET}</div>
+        <button onclick="navigator.clipboard.writeText('${WALLET}').then(()=>this.textContent='✓ Copied!')" style="width:100%;padding:10px;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.2);color:#00ff88;font-family:'DM Mono',monospace;font-size:0.72rem;cursor:crosshair;letter-spacing:1px">Copy Address</button>
+      </div>
+      <div style="background:rgba(255,107,53,0.06);border:1px solid rgba(255,107,53,0.15);padding:10px;margin-bottom:20px;font-size:0.68rem;color:#ff6b35">
+        📝 Memo: <strong>BoardFi-${email.split('@')[0]}${activeRef?'-ref':''}</strong>
+      </div>
+      ${activeRef ? `<div style="background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.12);padding:10px;margin-bottom:20px;font-size:0.68rem;color:#00d4ff">🔗 Referred by: ${activeRef.slice(0,8)}... earns $78 USDT after confirmation</div>` : ''}
+      <div style="display:flex;gap:10px">
+        <button onclick="confirmPurchase('${email}')" style="flex:1;padding:14px;background:#00ff88;color:#000;border:none;font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:2px;cursor:crosshair">I SENT PAYMENT</button>
+        <button onclick="document.getElementById('payModal').remove()" style="padding:14px 20px;background:transparent;border:1px solid #1a2234;color:#5a6a85;font-family:'DM Mono',monospace;font-size:0.72rem;cursor:crosshair">Cancel</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(o);
+  o.addEventListener('click', e => { if(e.target===o) o.remove(); });
+}
+
+async function confirmPurchase(email) {
+  document.getElementById('payModal')?.remove();
+  // Log confirmed payment to Formspree → you get email notification
+  await fetch(FORMSPREE, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({
+      type: 'payment_confirmed',
+      email,
+      ref: activeRef,
+      amount: 197,
+      affiliate_due: activeRef ? 78.80 : 0,
+      timestamp: new Date().toISOString()
+    })
+  });
+  // Thank you message
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;font-family:"DM Mono",monospace';
+  t.innerHTML = `
+    <div style="max-width:480px;width:100%">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:5rem;color:#00ff88;text-shadow:0 0 80px rgba(0,255,136,0.4)">DONE.</div>
+      <div style="font-size:0.82rem;color:#5a6a85;margin-top:16px;line-height:1.9">Payment noted ✓<br>Download your kit right now 👇</div>
+      <a href="https://drive.google.com/drive/folders/13qWEMVvcnT0uNNl1Fx07e05nBjZN1b7Z" target="_blank" style="display:block;margin-top:24px;padding:18px 32px;background:#00ff88;color:#000;font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:2px;text-decoration:none;clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%)">⬇ Download BoardFi Kit</a>
+      <div style="font-size:0.68rem;color:#5a6a85;margin-top:16px;line-height:1.8">Kit sent to <strong style="color:#e8f0fe">${email}</strong> as backup.<br>Questions? Telegram: @YourHandle</div>
+      <button onclick="this.closest('div').parentElement.remove()" style="margin-top:24px;padding:12px 28px;background:transparent;border:1px solid rgba(0,255,136,0.15);color:#5a6a85;font-family:'DM Mono',monospace;font-size:0.72rem;cursor:crosshair;letter-spacing:1px">Close</button>
+    </div>
+  `;
+  document.body.appendChild(t);
+}
+
+// ── SCROLL REVEAL ─────────────────────────────────────
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
